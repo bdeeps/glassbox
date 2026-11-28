@@ -293,6 +293,19 @@
     "../flytrapclear",
     "../anttrailclear",
     "../termitemoundclear",
-    "../pearlclear"
+    "../pearlclear",
+    "../liftclear",
+    "../smokedetectorclear",
+    "../kettleclear",
+    "../vacuumclear",
+    "../trafficsignalclear",
+    "../upiclear",
+    "../biometricclear",
+    "../fibreclear",
+    "../pacemakerclear",
+    "../vaccineclear",
+    "../monsoonclear",
+    "../honeyclear",
+    "../compassclear"
   ]
 }
