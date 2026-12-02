@@ -14,6 +14,7 @@ import { pipeline } from 'node:stream/promises';
 import { ROOT, SITE, config, appsFromDirs } from './lib/apps.mjs';
 import { pages } from './build.mjs';
 import { hubCsp, hubReferrer, ads } from './lib/analytics.mjs';
+import { agentAdHtml } from './lib/agentads.mjs';
 import { adminRoutes } from './lib/admin.mjs';
 import { publicApi, runJobs } from './lib/subscribers.mjs';
 import { autoPublish, runSchedule } from './lib/publisher.mjs';
@@ -332,6 +333,10 @@ const server = http.createServer(async (req, res) => {
       // serveFile below with the strict defaults and their own <meta> policy.
       const hub = type.startsWith('text/html');
       const extra = hub ? { 'Content-Security-Policy': hubCsp(), ...(ads() ? { 'Referrer-Policy': hubReferrer() } : {}) } : {};
+      if (hub && req.method === 'GET') {
+        const inject = await agentAdHtml(req, p, (gen.match(/<title>([^<]*)/i) || [])[1] || '');
+        if (inject) return send(req, res, 200, gen.replace(/<\/p>/i, (m) => m + inject), type, 'no-store', { ...extra, Vary: 'User-Agent' });
+      }
       const etag = state.tags.get(key) || state.tags.set(key, hashOf(Buffer.from(gen))).get(key);
       if (notModified(req, etag)) { res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache', ...SECURITY, ...(hub && ads() ? { 'Referrer-Policy': hubReferrer() } : {}) }); return res.end(); }
       return send(req, res, 200, gen, type, /[?&]v=/.test(req.url) ? IMMUTABLE : 'no-cache', { ...extra, ETag: etag });
