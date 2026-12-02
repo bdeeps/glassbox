@@ -4,7 +4,7 @@
 import { config, SITE, esc } from './apps.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { csp, active, analyticsJs, gtmNoscript } from './analytics.mjs';
+import { hubCsp, hubReferrer, ads, footfall, rollcall, active, analyticsJs, gtmNoscript } from './analytics.mjs';
 import { historyTeaser } from './history.mjs';
 import { art as artByName } from '../../site/assets/art.js';
 import * as SEO from './seo.mjs';
@@ -19,8 +19,12 @@ const H = config.handles;
 const REPO = `https://github.com/${config.org}/${config.hubRepo}`;
 const SUGGEST = `${REPO}/issues/new?template=box-idea.yml`;
 
-// Our own origin, the analytics services, and YouTube's no-cookie player after a click.
-const CSP = () => csp({ frames: ['https://www.youtube-nocookie.com'] });
+// Our own origin, the analytics services, and YouTube's no-cookie player after a click
+// (plus advertising when it is on: see hubCsp in analytics.mjs).
+const CSP = hubCsp;
+// An advertising slot: an empty element the Yieldo tag fills, or hides when it has nothing to
+// show. Nothing at all when ads are off. Hub pages only; the legal pages and the 404 pass `on = false`.
+const slot = (key, on = true) => (on && ads() ? `<div data-yld="${key}"></div>` : '');
 
 export const LOGO = `<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 56 18v28L32 59 8 46V18Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M8 18l24 13 24-13M32 31v28" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" opacity=".45"/><circle cx="32" cy="31" r="7" fill="var(--glow, #8ef0ff)"/></svg>`;
 const ICON = {
@@ -46,7 +50,8 @@ export function asset(p) {
 }
 
 // Every hub page's <head>: title, description, canonical, share cards and JSON-LD (`ld`).
-export function head({ title, description, url, image, imageAlt, type = 'website', extra = '', cls = '' , style = '', ld, robots, published, modified }) {
+export function head({ title, description, url, image, imageAlt, type = 'website', extra = '', cls = '' , style = '', ld, robots, published, modified, ad = true }) {
+  const A = ads(), F = footfall(), R = rollcall();
   const img = image ? (image.startsWith('http') ? image : SITE + image) : `${SITE}/assets/og.png`;
   const lds = (Array.isArray(ld) ? ld : ld ? [ld] : []).map(SEO.ldScript).join('\n');
   return `<!doctype html>
@@ -55,7 +60,7 @@ export function head({ title, description, url, image, imageAlt, type = 'website
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="${CSP()}">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="${hubReferrer()}">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${SITE}${url}">
@@ -84,16 +89,16 @@ ${H.x ? `<meta name="twitter:site" content="@${esc(H.x)}">\n` : ''}<meta name="t
 <link rel="preload" href="/assets/fonts/geist-mono-latin-3.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('/assets/fonts/fonts.css')}">
 <link rel="stylesheet" href="${asset('/assets/site.css')}">
-<script src="${asset('/assets/analytics.js')}" defer></script>
+${A ? `<link rel="stylesheet" href="${asset('/assets/ads.css')}">\n` : ''}<script src="${asset('/assets/analytics.js')}" defer></script>
 <script src="${asset('/assets/welcome.js')}" defer></script>
-${lds}
+${A && ad ? `<script async src="${esc(A.url)}/t/${A.key}.js"></script>\n` : ''}${F ? `<script async src="${esc(F.url)}/t/${F.key}.js"></script>\n` : ''}${R ? `<script async src="${esc(R.url)}/t/${R.key}.js"></script>\n` : ''}${lds}
 ${extra}
 </head>
 <body class="${cls}"${style ? ` style="${style}"` : ''}>
 ${gtmNoscript()}<a class="skip" href="#main">Skip to content</a>`;
 }
 
-export function nav() {
+export function nav(ad = true) {
   return `<header class="nav">
   <a class="brand" href="/" aria-label="${esc(config.brand)} home">${LOGO}<span>${esc(config.brand)}</span></a>
   <nav aria-label="Main">
@@ -106,7 +111,7 @@ export function nav() {
     <a class="icon" href="https://github.com/${esc(config.org)}" rel="noopener" target="_blank" aria-label="Glassbox on GitHub">${ICON.gh}</a>
     <a class="wa-btn" href="${esc(waHref(siteShareText()))}" rel="noopener" target="_blank" aria-label="Share ${esc(config.brand)} on WhatsApp">${ICON.wa}<span>Share</span></a>
   </nav>
-</header>`;
+</header>${slot('hub_top', ad)}`;
 }
 
 
@@ -117,25 +122,25 @@ export const siteShareText = () => `🔍 Ever wondered what's really going on in
 
 ${config.brand} opens a new "glass box" every day: a free 3D model you can play with to see how something works. Spin a car engine, watch a heart pump, tune an old radio, step 11,000 volts down through a transformer, even peek inside the AI behind chatbots.
 
-✨ Free. No sign-up, no ads. Just curiosity.
+✨ Free. No sign-up${ads() ? '' : ', no ads'}. Just curiosity.
 👧🧒 Brilliant for kids, students and anyone who keeps asking "but how does it work?"
 
 Open one box today, then pass it on to a curious mind 👇
 ${SITE}/`;
 export const boxShareText = (a) => `🔍 ${a.question}
 
-${a.hook ? a.hook + '\n\n' : ''}Don't just read about it: play with it. This free 3D explainer from ${config.brand} lets you take it apart and watch it work. No sign-up, no ads.
+${a.hook ? a.hook + '\n\n' : ''}Don't just read about it: play with it. This free 3D explainer from ${config.brand} lets you take it apart and watch it work. No sign-up${ads() ? '' : ', no ads'}.
 
 👧🧒 Share it with a kid, a student or a curious friend who'd love this 👇
 ${SITE}${a.pageUrl || '/e/' + a.slug + '/'}`;
 
-export function footer() {
-  return `<footer class="foot">
+export function footer(ad = true) {
+  return `${slot('hub_footer', ad)}<footer class="foot">
   <div class="foot-grid">
     <div class="foot-brand">
       <a class="brand" href="/">${LOGO}<span>${esc(config.brand)}</span></a>
       <p>${esc(config.tagline)} ${esc(config.pitch)}</p>
-      <p class="promise-line">No accounts. No ads. Nothing sold. <a href="/privacy/">Exactly what we measure, and why.</a></p>
+      <p class="promise-line">${ads() ? 'No accounts. The hub shows advertising, placed through Yieldo; the boxes themselves stay ad-free.' : 'No accounts. No ads. Nothing sold.'} <a href="/privacy/">Exactly what we measure, and why.</a></p>
     </div>
     <div><h4>Explore</h4><a href="/#today">Today's box</a><a href="/#shelf">The shelf</a><a href="/concepts/">Concepts A–Z</a><a href="/history/">Every history</a><a href="/#calendar">Calendar</a></div>
     <div><h4>Follow</h4>${H.youtube ? `<a href="https://youtube.com/${esc(H.youtube)}" rel="noopener" target="_blank">YouTube</a>` : ''}${H.instagram ? `<a href="https://instagram.com/${esc(H.instagram)}" rel="noopener" target="_blank">Instagram</a>` : ''}<a href="/" data-welcome>Get new explainers by email</a><a href="${esc(waHref(siteShareText()))}" rel="noopener" target="_blank">Share on WhatsApp</a><a href="/feed.xml">RSS feed</a><a href="https://github.com/${esc(config.org)}" rel="noopener" target="_blank">GitHub</a></div>
@@ -143,7 +148,7 @@ export function footer() {
   </div>
   <div class="network"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l11 4v8c0 7-4.6 11.6-11 14C9.6 26.6 5 22 5 15V7z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 16l3.6 3.6L21.5 12.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <p><b>Part of the <a href="https://cpn.cleartrust.cc" rel="noopener" target="_blank">ClearTrust IVT-Free Publication Network</a>.</b> ${esc(config.brand)} is published by <a href="https://cleartrust.cc" rel="noopener" target="_blank">ClearTrust</a> as one of a network of publications kept free of invalid traffic (IVT): bots, fake clicks and other non-human visits.</p></div>
-  <p class="colophon">Code under ${esc(config.licenses.code)}. Words, images and videos under ${esc(config.licenses.content)}. Static files on GitHub Pages; fonts self-hosted; visits measured with Google Analytics through Google Tag Manager, bots detected with ClickTrust. © ${new Date(config.policyDate).getUTCFullYear()} ${esc(config.owner)}.</p>
+  <p class="colophon">Code under ${esc(config.licenses.code)}. Words, images and videos under ${esc(config.licenses.content)}. Static files on GitHub Pages; fonts self-hosted; visits measured with Google Analytics through Google Tag Manager, bots detected with ClickTrust${ads() ? '; advertising on the hub placed through Yieldo' : ''}. © ${new Date(config.policyDate).getUTCFullYear()} ${esc(config.owner)}.</p>
 </footer>
 <div class="palette" id="palette" hidden>
   <div class="palette-card" role="dialog" aria-modal="true" aria-label="Search">
@@ -394,7 +399,7 @@ ${nav()}
         </div>
     </header>
     <div class="cases" id="grid">
-      ${apps.map((a, i) => caseTile(a, i, i === 0)).join('')}
+      ${apps.map((a, i) => caseTile(a, i, i === 0) + (i === Math.min(7, apps.length - 1) ? slot('hub_feed') : '')).join('')}
       ${Array.from({ length: SEALED_MAX }, (_, k) => sealedCase(addDays(nextDate, k), next + k, apps.length + k)).join('')}
     </div>
     <p class="empty" id="shelfEmpty" hidden>No box matches that yet. <a href="${SUGGEST}" rel="noopener" target="_blank">Suggest it as a future box →</a></p>
@@ -428,8 +433,9 @@ ${nav()}
     <div class="promise-head"><p class="eyebrow">Our promise</p><h2>A glass box has<br><em>nothing to hide</em>.</h2><p class="lede">Not in how things work, not in our code, and not in what we measure. We count visits with Google Analytics and filter out bots with ClickTrust, and we tell you exactly what that means.</p></div>
     <ul class="promise-list">
       <li><b>No accounts</b><span>Nothing to sign up for, ever.</span></li>
-      <li><b>No ads, nothing sold</b><span>Your visit is never sold or used for advertising.</span></li>
-      <li><b>Our measuring tools, named</b><span>Google Tag Manager and Google Analytics for visits, ClickTrust for bots. Nothing else.</span></li>
+      ${ads() ? `<li><b>Ads on the hub, none in the boxes</b><span>The hub shows advertising placed through Yieldo, ClearTrust's ad platform. The boxes themselves stay ad-free.</span></li>
+      <li><b>Our measuring tools, named</b><span>Google Tag Manager and Google Analytics for visits, ClickTrust for bots. Advertising partners are covered in the privacy policy.</span></li>` : `<li><b>No ads, nothing sold</b><span>Your visit is never sold or used for advertising.</span></li>
+      <li><b>Our measuring tools, named</b><span>Google Tag Manager and Google Analytics for visits, ClickTrust for bots. Nothing else.</span></li>`}
       <li><b>Privacy signals respected</b><span>Send Global Privacy Control or Do Not Track and Google Analytics and Tag Manager stay off.</span></li>
       <li><b>Open source</b><span>Every box's code is public under ${esc(config.licenses.code)}.</span></li>
       <li><b>Free to reuse</b><span>Explanations, images and videos under ${esc(config.licenses.content)}.</span></li>
@@ -583,7 +589,7 @@ ${footer()}`;
 }
 
 export function notFound() {
-  return `${head({ title: `Not found · ${config.brand}`, description: config.pitch, url: '/404.html', cls: 'nf', robots: 'noindex' })}${nav()}<main id="main" class="nf-main"><p class="eyebrow">404</p><h1>This box is empty.</h1><p class="lede">The page you're after isn't here. Maybe that box hasn't been opened yet.</p><div class="ctas center"><a class="btn primary" href="/">Back to the shelf</a><button class="btn" data-open-search>Search</button></div></main>${footer()}`;
+  return `${head({ title: `Not found · ${config.brand}`, description: config.pitch, url: '/404.html', cls: 'nf', robots: 'noindex', ad: false })}${nav(false)}<main id="main" class="nf-main"><p class="eyebrow">404</p><h1>This box is empty.</h1><p class="lede">The page you're after isn't here. Maybe that box hasn't been opened yet.</p><div class="ctas center"><a class="btn primary" href="/">Back to the shelf</a><button class="btn" data-open-search>Search</button></div></main>${footer(false)}`;
 }
 
 export function feed(apps) {

@@ -13,7 +13,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { ROOT, SITE, config, appsFromDirs } from './lib/apps.mjs';
 import { pages } from './build.mjs';
-import { csp } from './lib/analytics.mjs';
+import { hubCsp, hubReferrer, ads } from './lib/analytics.mjs';
 import { adminRoutes } from './lib/admin.mjs';
 import { publicApi, runJobs } from './lib/subscribers.mjs';
 import { autoPublish, runSchedule } from './lib/publisher.mjs';
@@ -267,6 +267,26 @@ function inside(root, rel) {
   return p === root || p.startsWith(root + path.sep) ? p : null;
 }
 
+// /ads.txt is managed in Yieldo and fetched from there by this server, never by the browser.
+// A copy is kept for 10 minutes; if a refresh fails the last good copy stays (retry in a minute).
+// Null when ads are off or nothing has been fetched yet.
+let adsTxt = { url: '', body: null, next: 0, busy: null };
+async function adsTxtBody() {
+  const a = ads();
+  if (!a) return null;
+  const url = `${a.url}/a/${a.key}/ads.txt`;
+  if (adsTxt.url !== url) adsTxt = { url, body: null, next: 0, busy: null };
+  const t = adsTxt;
+  if (Date.now() >= t.next && !t.busy) {
+    t.busy = fetch(url, { signal: AbortSignal.timeout(5000) })
+      .then(async (r) => { if (!r.ok) throw new Error(`status ${r.status}`); t.body = await r.text(); t.next = Date.now() + 600e3; })
+      .catch((e) => { t.next = Date.now() + 60e3; log('ads.txt:', e.message); })
+      .finally(() => { t.busy = null; });
+  }
+  if (t.body === null && t.busy) await t.busy;   // only the first request waits; later ones get the copy
+  return t.body;
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
@@ -298,13 +318,22 @@ const server = http.createServer(async (req, res) => {
       return res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="4"><meta name="robots" content="noindex"><title>Glassbox</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#07080c;color:#c9cedb;font:16px/1.5 system-ui,sans-serif"><p>Opening the cabinet&hellip; this page refreshes in a moment.</p></body>`);
     }
 
+    if (p === '/ads.txt') {
+      const body = await adsTxtBody();
+      if (body !== null) return send(req, res, 200, body, TYPES['.txt'], 'public, max-age=600');
+    }
+
     const key = p === '/' ? 'index.html' : p.replace(/^\//, '').replace(/\/$/, '/index.html');
     const gen = state.pages[key];
     if (gen) {
       const type = TYPES[path.extname(key)] || TYPES['.html'];
-      const extra = type.startsWith('text/html') ? { 'Content-Security-Policy': csp({ frames: ['https://www.youtube-nocookie.com'] }) } : {};
+      // Hub pages only: the same policy as their <meta> (widened when ads are on), and with ads on
+      // a referrer policy that lets Yieldo see which site a beacon came from. Boxes are served by
+      // serveFile below with the strict defaults and their own <meta> policy.
+      const hub = type.startsWith('text/html');
+      const extra = hub ? { 'Content-Security-Policy': hubCsp(), ...(ads() ? { 'Referrer-Policy': hubReferrer() } : {}) } : {};
       const etag = state.tags.get(key) || state.tags.set(key, hashOf(Buffer.from(gen))).get(key);
-      if (notModified(req, etag)) { res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache', ...SECURITY }); return res.end(); }
+      if (notModified(req, etag)) { res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache', ...SECURITY, ...(hub && ads() ? { 'Referrer-Policy': hubReferrer() } : {}) }); return res.end(); }
       return send(req, res, 200, gen, type, /[?&]v=/.test(req.url) ? IMMUTABLE : 'no-cache', { ...extra, ETag: etag });
     }
     if (state.pages[key.replace(/index\.html$/, '').replace(/\/$/, '') + '/index.html'] && !p.endsWith('/')) {

@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { SITE, config, esc } from './apps.mjs';
+import { ads } from './analytics.mjs';
 import * as store from './store.mjs';
 import * as mailer from './mailer.mjs';
 import * as webpush from './webpush.mjs';
@@ -53,7 +54,7 @@ function shell({ preheader, body, unsub, pending = false }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="padding:0 6px 18px;font:600 18px/1 Georgia,serif;color:#eef0f6"><a href="${SITE}/" style="color:#eef0f6;text-decoration:none">◈ ${esc(config.brand)}</a></td></tr>
 <tr><td style="background:#10131b;border:1px solid #232735;border-radius:18px;padding:26px 24px">${body}</td></tr>
-<tr><td style="padding:18px 6px 0;color:#8b91a3;font-size:12.5px;line-height:1.6">${esc(config.brand)}: one interactive explainer a day. Free, no ads.<br>${unsub ? `${pending ? `You're getting this because this address was signed up for new explainers at ${esc(config.domain)} and hasn't been confirmed yet.` : `You're getting this because you asked for new explainers at ${esc(config.domain)}.`} <a href="${unsub}" style="color:#8ef0ff">Unsubscribe</a> at any time.` : ''}</td></tr>
+<tr><td style="padding:18px 6px 0;color:#8b91a3;font-size:12.5px;line-height:1.6">${esc(config.brand)}: one interactive explainer a day. Free${ads() ? '' : ', no ads'}.<br>${unsub ? `${pending ? `You're getting this because this address was signed up for new explainers at ${esc(config.domain)} and hasn't been confirmed yet.` : `You're getting this because you asked for new explainers at ${esc(config.domain)}.`} <a href="${unsub}" style="color:#8ef0ff">Unsubscribe</a> at any time.` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 const button = (href, label) => `<a href="${href}" style="display:inline-block;background:#8ef0ff;color:#07080c;font-weight:600;text-decoration:none;padding:12px 22px;border-radius:999px">${esc(label)}</a>`;

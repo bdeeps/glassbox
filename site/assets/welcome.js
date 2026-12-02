@@ -7,6 +7,8 @@
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } };
   const bot = navigator.webdriver || /bot|crawl|spider|lighthouse|headless|preview/i.test(navigator.userAgent);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // Hub pages link /assets/ads.css only when advertising is on, so the words below stay true either way.
+  const ADS = !!document.querySelector('link[href*="/assets/ads.css"]');
   const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
@@ -37,7 +39,7 @@
         <p class="w-eyebrow">Welcome to Glassbox</p>
         <h2 id="gbwTitle">See inside how things <em>work</em>.</h2>
         <p class="w-lede">Every day we open one glass box: a 3D model you can spin, take apart and play with. A car engine, a cyclone, your heart, the AI behind chatbots.</p>
-        <ul class="w-facts"><li><b>${esc(n ? n + '+' : '100+')}</b> explainers</li><li><b>5 min</b> each</li><li><b>Free</b>, no ads</li></ul>
+        <ul class="w-facts"><li><b>${esc(n ? n + '+' : '100+')}</b> explainers</li><li><b>5 min</b> each</li><li><b>Free</b>${ADS ? '' : ', no ads'}</li></ul>
         <form class="w-form" novalidate>
           <label class="w-label" for="gbwEmail">Get new explainers in your inbox</label>
           <div class="w-row"><input id="gbwEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254"><button class="w-go" type="submit">Keep me posted</button></div>
@@ -50,7 +52,7 @@
       <section class="w-step" data-step="1" hidden>
         <p class="w-eyebrow">Your privacy</p>
         <h2>Cookies, your call.</h2>
-        <p class="w-lede">Glassbox works without cookies. With your OK we use Google Analytics to count visits and see which explainers help. No ads, nothing sold.</p>
+        <p class="w-lede">Glassbox works without cookies. With your OK we use Google Analytics to count visits and see which explainers help. ${ADS ? 'This choice covers analytics only: the hub also shows advertising, and advertising partners may set their own cookies. <a href="/privacy/#ads">Details</a>' : 'No ads, nothing sold.'}</p>
         <div class="w-prefs" hidden>
           <div class="w-pref"><div><b>Essential</b><span>Remembers your choices and keeps bots out.</span></div><span class="w-lock">Always on</span></div>
           <label class="w-pref"><div><b>Analytics</b><span>Google Analytics and Tag Manager: pages viewed, rough location, device type.</span></div><span class="w-switch"><input type="checkbox" id="gbwAnalytics"><i></i></span></label>

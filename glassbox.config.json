@@ -152,5 +152,13 @@
       "snippet": "",
       "policyUrl": "https://clicktrust.cc"
     }
+  },
+  "ads": {
+    "yieldoUrl": "https://yieldo.cpn.cleartrust.cc",
+    "siteKey": "844864082f"
+  },
+  "rollcall": {
+    "url": "https://rollcall.cleartrust.cc",
+    "siteKey": ""
   }
 }

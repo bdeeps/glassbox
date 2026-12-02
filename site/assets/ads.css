@@ -1,0 +1,19 @@
+/* Advertising slots on hub pages (never in a box). Linked only when ads are on: see ads() in
+   scripts/lib/analytics.mjs. The Yieldo tag adds .yld to a slot it knows, a .yld-l label and
+   the ad itself, and hides a slot it can't fill; a slot the tag never reaches takes no room. */
+.yld { width: min(var(--max), 100% - 32px); margin: 18px auto; }
+.yld-l { font: 500 10.5px/2.2 var(--mono); letter-spacing: .08em; color: var(--dim); opacity: 1; }
+.yld > a > img, .yld > iframe { border-radius: 8px; }
+
+/* The native card in the cabinet is one more case. Until it has an ad it stays out of the grid
+   (but still laid out, so the tag can tell when it scrolls near). */
+.cases > .yld { display: flex; flex-direction: column; width: auto; margin: 0; text-align: left; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); }
+.cases > [data-yld]:empty { position: absolute; width: 1px; height: 1px; border: 0; background: none; }
+.cases > .yld .yld-l { padding: 6px 16px 0; }
+.yld-n { display: flex; flex-direction: column; flex: 1; gap: 8px; padding: 0 16px 16px; color: var(--text); }
+.yld-n:focus-visible { outline-offset: -2px; }
+.yld-n-i { width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 10px; }
+.yld-n-h { font: 400 clamp(19px, 1.55vw, 24px)/1.12 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+.yld-n-t { font-size: 14px; line-height: 1.45; color: var(--muted); opacity: 1; }
+.yld-n-c { align-self: flex-start; margin-top: auto; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .06); font: 500 13px var(--sans); }
+.yld-n:hover .yld-n-c { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .3); }

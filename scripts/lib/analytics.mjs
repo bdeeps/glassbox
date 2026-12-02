@@ -44,21 +44,74 @@ export function ga4Snippet(id = active().ga4) {
 }
 export const gtmNoscript = () => { const id = active().gtm; return id ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${id}" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>` : ''; };
 
-export function csp({ scriptHashes = [], frames: framesIn = [] } = {}) {
+// Advertising through Yieldo, ClearTrust's ad platform, on hub pages only (never in a box).
+// Off unless both the Yieldo address and this site's key are set, in glassbox.config.json "ads"
+// or as YIELDO_URL / YIELDO_SITE_KEY in the environment.
+export function ads() {
+  const url = (process.env.YIELDO_URL || config.ads?.yieldoUrl || '').replace(/\/+$/, ''), key = process.env.YIELDO_SITE_KEY || config.ads?.siteKey || '';
+  let origin = '';
+  try { origin = /^https?:$/.test(new URL(url).protocol) ? new URL(url).origin : ''; } catch { /* not a URL: ads stay off */ }
+  return origin && /^[\w-]+$/.test(key) ? { url, key, origin } : null;
+}
+
+// Footfall, the ClearTrust Publication Network's visitor count, on hub pages only (never in a box).
+// One cookieless tag, off until this site has its key: FOOTFALL_SITE_KEY in the environment or
+// glassbox.config.json "footfall".siteKey. Explained at /privacy/#footfall (legal.mjs).
+export function footfall() {
+  const url = (process.env.FOOTFALL_URL || config.footfall?.url || 'https://footfall.cpn.cleartrust.cc').replace(/\/+$/, ''), key = process.env.FOOTFALL_SITE_KEY || config.footfall?.siteKey || '';
+  let origin = '';
+  try { origin = new URL(url).protocol === 'https:' ? new URL(url).origin : ''; } catch { /* not a URL: stays off */ }
+  return origin && /^[a-z0-9]{8,40}$/.test(key) ? { url, key, origin } : null;
+}
+
+// Rollcall, ClearTrust's bot analytics, on hub pages only (never in a box). One cookieless tag
+// that tells people from crawlers, AI assistants, agents and bad bots. Off until this site has
+// its key: ROLLCALL_SITE_KEY in the environment or glassbox.config.json "rollcall".siteKey.
+// Explained at /privacy/#rollcall (legal.mjs).
+export function rollcall() {
+  const url = (process.env.ROLLCALL_URL || config.rollcall?.url || 'https://rollcall.cleartrust.cc').replace(/\/+$/, ''), key = process.env.ROLLCALL_SITE_KEY || config.rollcall?.siteKey || '';
+  let origin = '';
+  try { origin = new URL(url).protocol === 'https:' ? new URL(url).origin : ''; } catch { /* not a URL: stays off */ }
+  return origin && /^[a-f0-9]{8,40}$/.test(key) ? { url, key, origin } : null;
+}
+
+// `ads` is only ever passed for hub pages (hubCsp below). Boxes, and the checks that compare a
+// box's own <meta> policy, call this without it and get the strict policy.
+export function csp({ scriptHashes = [], frames: framesIn = [], ads: ad = null, footfall: ff = null, rollcall: rc = null } = {}) {
   let frames = framesIn;
   const { ga4, gtm, ct } = active();
   const g = ga4 || gtm;
-  const s = [...(g ? GA_HOSTS.script : []), ...ct.hosts];
-  const c = [...(g ? GA_HOSTS.connect : []), ...ct.hosts];
+  // Footfall and Rollcall (hub pages only): each one's tag, and the tag's beacons back to it.
+  const s = [...(g ? GA_HOSTS.script : []), ...ct.hosts, ...(ff ? [ff.origin] : []), ...(rc ? [rc.origin] : [])];
+  const c = [...(g ? GA_HOSTS.connect : []), ...ct.hosts, ...(ff ? [ff.origin] : []), ...(rc ? [rc.origin] : [])];
   const i = [...(g ? GA_HOSTS.img : []), ...ct.hosts];
   if (gtm) frames = [...frames, 'https://www.googletagmanager.com'];
+  // With advertising on, the hub's policy is widened in four places and nowhere else: the Yieldo
+  // host (named, so a local http one works too) and any https host. Demand partners can't be
+  // listed in advance, so "any https host" is as tight as these four can be:
+  //   script-src   the Yieldo tag and Prebid, Google's gpt.js, demand partners' scripts
+  //   img-src      ad images and partners' pixels
+  //   connect-src  the tag's beacons to Yieldo, bid requests to demand partners
+  //   frame-src    partners' ad and sync frames
+  // Not widened: default-src, media-src, font-src, object-src, base-uri and form-action. style-src
+  // already allows the one inline <style> the tag adds. Inline scripts stay blocked (no
+  // 'unsafe-inline' in script-src), on the page and in the frames the tag writes, which inherit this.
+  const w = ad ? [ad.origin, 'https:'] : [];
   return [
-    "default-src 'self'", ['script-src', "'self'", ...scriptHashes.map((h) => `'sha256-${h}'`), ...s].join(' '),
-    "style-src 'self' 'unsafe-inline'", ['img-src', "'self' data: blob:", ...i].join(' '), "media-src 'self' blob:", "font-src 'self'",
-    ['connect-src', "'self'", ...c].join(' '), ['frame-src', "'self'", ...frames].join(' '),
+    "default-src 'self'", ['script-src', "'self'", ...scriptHashes.map((h) => `'sha256-${h}'`), ...s, ...w].join(' '),
+    "style-src 'self' 'unsafe-inline'", ['img-src', "'self' data: blob:", ...i, ...w].join(' '), "media-src 'self' blob:", "font-src 'self'",
+    ['connect-src', "'self'", ...c, ...w].join(' '), ['frame-src', "'self'", ...frames, ...w].join(' '),
     "object-src 'none'", "base-uri 'self'", "form-action 'none'",
   ].join('; ');
 }
+// Every hub page's policy, as its <meta> (render.mjs) and as its response header (serve.mjs):
+// our own origin, the analytics services, YouTube's no-cookie player after a click, and
+// advertising when it is on.
+export const hubCsp = () => csp({ frames: ['https://www.youtube-nocookie.com'], ads: ads(), footfall: footfall(), rollcall: rollcall() });
+// Ad reports are only accepted from this site, which Yieldo reads from the Origin of the tag's
+// beacons; under "no-referrer" browsers send "Origin: null". So hub pages with ads on send the
+// site's origin (never the page address) to other sites. Boxes always send nothing.
+export const hubReferrer = () => (ads() ? 'strict-origin-when-cross-origin' : 'no-referrer');
 
 // The file that actually loads the tags, with the consent banner. Never runs on
 // localhost or while the studio records, so development doesn't pollute the numbers.
@@ -117,7 +170,7 @@ ${ctCode ? `  // ClickTrust: bot and invalid-traffic detection.\n  (() => {\n${c
     el.id = 'gb-consent';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Privacy choices'); el.setAttribute('aria-live', 'polite');
     el.innerHTML = '<style>#gb-consent{position:fixed;z-index:2147483600;right:16px;bottom:16px;max-width:420px;padding:18px 18px 16px;border-radius:18px;background:#10131b;color:#eef0f6;border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 60px rgba(0,0,0,.6);font:400 14.5px/1.5 Geist,ui-sans-serif,system-ui,sans-serif}#gb-consent b{font-weight:600}#gb-consent p{margin:0 0 12px}#gb-consent .r{display:flex;gap:8px;flex-wrap:wrap}#gb-consent button{flex:1;min-height:42px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#eef0f6;font:600 14px Geist,system-ui,sans-serif;cursor:pointer}#gb-consent button:hover{background:rgba(255,255,255,.12)}#gb-consent button:focus-visible{outline:2px solid #8ef0ff;outline-offset:2px}#gb-consent a{color:#8ef0ff}#gb-consent small{display:block;margin-top:10px;color:#a8aebf;font-size:12.5px}@media (max-width:520px){#gb-consent{left:12px;right:12px;bottom:12px;max-width:none}}</style>'
-      + '<p><b>Can we count your visit?</b> We use Google Analytics (through Google Tag Manager) to see which explainers help people, and nothing else. No ads, nothing sold.' + (reopened ? ' It is currently <b>' + now + '</b>.' : '') + '</p>'
+      + '<p><b>Can we count your visit?</b> We use Google Analytics (through Google Tag Manager) to see which explainers help people, and nothing else. ${ads() ? 'This choice covers analytics only; advertising on the hub pages is explained in the privacy policy.' : 'No ads, nothing sold.'}' + (reopened ? ' It is currently <b>' + now + '</b>.' : '') + '</p>'
       + '<div class="r"><button type="button" data-v="granted">Allow</button><button type="button" data-v="denied">No thanks</button></div>'
       + '<small>Bot detection (ClickTrust) always runs to protect the site. <a href="/privacy/">Privacy</a> · change this any time from “Privacy choices” at the bottom of every page.</small>';
     el.addEventListener('click', (e) => {
