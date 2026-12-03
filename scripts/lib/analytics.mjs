@@ -84,7 +84,8 @@ export function csp({ scriptHashes = [], frames: framesIn = [], ads: ad = null, 
   // Footfall and Rollcall (hub pages only): each one's tag, and the tag's beacons back to it.
   const s = [...(g ? GA_HOSTS.script : []), ...ct.hosts, ...(ff ? [ff.origin] : []), ...(rc ? [rc.origin] : [])];
   const c = [...(g ? GA_HOSTS.connect : []), ...ct.hosts, ...(ff ? [ff.origin] : []), ...(rc ? [rc.origin] : [])];
-  const i = [...(g ? GA_HOSTS.img : []), ...ct.hosts];
+  // With JavaScript off, Rollcall's tag cannot run: one stylesheet and its one-pixel images stand in for it.
+  const i = [...(g ? GA_HOSTS.img : []), ...ct.hosts, ...(rc ? [rc.origin] : [])];
   if (gtm) frames = [...frames, 'https://www.googletagmanager.com'];
   // With advertising on, the hub's policy is widened in four places and nowhere else: the Yieldo
   // host (named, so a local http one works too) and any https host. Demand partners can't be
@@ -99,7 +100,7 @@ export function csp({ scriptHashes = [], frames: framesIn = [], ads: ad = null, 
   const w = ad ? [ad.origin, 'https:'] : [];
   return [
     "default-src 'self'", ['script-src', "'self'", ...scriptHashes.map((h) => `'sha256-${h}'`), ...s, ...w].join(' '),
-    "style-src 'self' 'unsafe-inline'", ['img-src', "'self' data: blob:", ...i, ...w].join(' '), "media-src 'self' blob:", "font-src 'self'",
+    ['style-src', "'self' 'unsafe-inline'", ...(rc ? [rc.origin] : [])].join(' '), ['img-src', "'self' data: blob:", ...i, ...w].join(' '), "media-src 'self' blob:", "font-src 'self'",
     ['connect-src', "'self'", ...c, ...w].join(' '), ['frame-src', "'self'", ...frames, ...w].join(' '),
     "object-src 'none'", "base-uri 'self'", "form-action 'none'",
   ].join('; ');

@@ -91,7 +91,7 @@ ${H.x ? `<meta name="twitter:site" content="@${esc(H.x)}">\n` : ''}<meta name="t
 <link rel="stylesheet" href="${asset('/assets/site.css')}">
 ${A ? `<link rel="stylesheet" href="${asset('/assets/ads.css')}">\n` : ''}<script src="${asset('/assets/analytics.js')}" defer></script>
 <script src="${asset('/assets/welcome.js')}" defer></script>
-${A && ad ? `<script async src="${esc(A.url)}/t/${A.key}.js"></script>\n` : ''}${F ? `<script async src="${esc(F.url)}/t/${F.key}.js"></script>\n` : ''}${R ? `<script async src="${esc(R.url)}/t/${R.key}.js"></script>\n` : ''}${lds}
+${A && ad ? `<script async src="${esc(A.url)}/t/${A.key}.js"></script>\n` : ''}${F ? `<script async src="${esc(F.url)}/t/${F.key}.js"></script>\n` : ''}${R ? `<script async src="${esc(R.url)}/t/${R.key}.js"></script>\n<noscript><link rel="stylesheet" href="${esc(R.url)}/s/${R.key}.css"></noscript>\n` : ''}${lds}
 ${extra}
 </head>
 <body class="${cls}"${style ? ` style="${style}"` : ''}>
