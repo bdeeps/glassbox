@@ -44,6 +44,7 @@
           <label class="w-label" for="gbwEmail">Get new explainers in your inbox</label>
           <div class="w-row"><input id="gbwEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254"><button class="w-go" type="submit">Keep me posted</button></div>
           <input class="w-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <input type="hidden" name="rollcall_lead">
           ${canPush ? '<label class="w-check"><input type="checkbox" id="gbwPush"><span>Also notify me in this browser when a new box opens</span></label>' : ''}
           <p class="w-note" id="gbwNote" aria-live="polite">One note when new explainers are added and a weekly digest. Unsubscribe any time.</p>
         </form>
@@ -86,7 +87,7 @@
         let push = null;
         if (wantPush) { try { push = await pushSubscription(); } catch { push = null; } }
         const res = email
-          ? await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, push, website: $('.w-hp').value, source: 'welcome' }) })
+          ? await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, push, website: $('.w-hp').value, source: 'welcome', lead: $('[name=rollcall_lead]')?.value || '' }) })
           : push ? await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ push }) }) : null;
         const j = res ? await res.json().catch(() => ({})) : {};
         if (res && !res.ok) throw new Error(j.error || 'Something went wrong. Please try again.');

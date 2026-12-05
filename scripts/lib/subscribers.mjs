@@ -195,7 +195,7 @@ export async function publicApi(req, res, url) {
     const key = keyOf(email), old = await store.get(key);
     let s = old;
     if (!old || old.status === 'unsub') {
-      s = { email, token: old?.token || token(), status: 'pending', at: new Date().toISOString(), source: String(b.source || 'welcome').slice(0, 40), consentAt: new Date().toISOString() };
+      s = { email, token: old?.token || token(), status: 'pending', at: new Date().toISOString(), source: String(b.source || 'welcome').slice(0, 40), consentAt: new Date().toISOString(), lead: /^[a-f0-9]{8,32}$/.test(String(b.lead || '')) ? String(b.lead) : null };
       await store.set(key, s);
     }
     if (validPush(b.push)) await store.set('pushsub:' + hash(b.push.endpoint), { endpoint: b.push.endpoint, keys: { p256dh: b.push.keys.p256dh, auth: b.push.keys.auth }, at: new Date().toISOString(), sub: key });
