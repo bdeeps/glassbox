@@ -3,6 +3,7 @@
 // Both load from one file on our own domain, /assets/analytics.js, which every
 // hub page includes and every box gets through /bar.js.
 import { config } from './apps.mjs';
+import { turnstile } from './human.mjs';
 
 const GA_HOSTS = {
   script: ['https://www.googletagmanager.com'],
@@ -77,13 +78,13 @@ export function rollcall() {
 
 // `ads` is only ever passed for hub pages (hubCsp below). Boxes, and the checks that compare a
 // box's own <meta> policy, call this without it and get the strict policy.
-export function csp({ scriptHashes = [], frames: framesIn = [], ads: ad = null, footfall: ff = null, rollcall: rc = null } = {}) {
+export function csp({ scriptHashes = [], frames: framesIn = [], ads: ad = null, footfall: ff = null, rollcall: rc = null, turnstile: ts = null } = {}) {
   let frames = framesIn;
   const { ga4, gtm, ct } = active();
   const g = ga4 || gtm;
   // Footfall and Rollcall (hub pages only): each one's tag, and the tag's beacons back to it.
-  const s = [...(g ? GA_HOSTS.script : []), ...ct.hosts, ...(ff ? [ff.origin] : []), ...(rc ? [rc.origin] : [])];
-  const c = [...(g ? GA_HOSTS.connect : []), ...ct.hosts, ...(ff ? [ff.origin] : []), ...(rc ? [rc.origin] : [])];
+  const s = [...(g ? GA_HOSTS.script : []), ...ct.hosts, ...(ff ? [ff.origin] : []), ...(rc ? [rc.origin] : []), ...(ts ? [ts.origin] : [])];
+  const c = [...(g ? GA_HOSTS.connect : []), ...ct.hosts, ...(ff ? [ff.origin] : []), ...(rc ? [rc.origin] : []), ...(ts ? [ts.origin] : [])];
   // With JavaScript off, Rollcall's tag cannot run: one stylesheet and its one-pixel images stand in for it.
   const i = [...(g ? GA_HOSTS.img : []), ...ct.hosts, ...(rc ? [rc.origin] : [])];
   if (gtm) frames = [...frames, 'https://www.googletagmanager.com'];
@@ -108,7 +109,7 @@ export function csp({ scriptHashes = [], frames: framesIn = [], ads: ad = null, 
 // Every hub page's policy, as its <meta> (render.mjs) and as its response header (serve.mjs):
 // our own origin, the analytics services, YouTube's no-cookie player after a click, and
 // advertising when it is on.
-export const hubCsp = () => csp({ frames: ['https://www.youtube-nocookie.com'], ads: ads(), footfall: footfall(), rollcall: rollcall() });
+export const hubCsp = () => csp({ frames: ['https://www.youtube-nocookie.com'], ads: ads(), footfall: footfall(), rollcall: rollcall(), turnstile: turnstile() });
 // Ad reports are only accepted from this site, which Yieldo reads from the Origin of the tag's
 // beacons; under "no-referrer" browsers send "Origin: null". So hub pages with ads on send the
 // site's origin (never the page address) to other sites. Boxes always send nothing.

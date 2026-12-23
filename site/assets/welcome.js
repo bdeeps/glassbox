@@ -2,6 +2,7 @@
 // notifications for new explainers, then the cookie choice. Shown once per browser; reopen it
 // from "Get new explainers" in the footer. Never shown to crawlers or while recording.
 (() => {
+  const TURN = document.currentScript?.dataset || {}; // the Rollcall turnstile's key and script, when the site has one
   const SEEN = 'glassbox.welcome', CONSENT = 'glassbox.consent';
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } };
@@ -46,6 +47,7 @@
           <input class="w-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
           <input type="hidden" name="rollcall_lead">
           ${canPush ? '<label class="w-check"><input type="checkbox" id="gbwPush"><span>Also notify me in this browser when a new box opens</span></label>' : ''}
+          ${TURN.turnstile ? `<div class="rollcall-turnstile" data-sitekey="${esc(TURN.turnstile)}" data-action="welcome" data-theme="dark" data-start="near" style="margin-top:12px"></div>` : ''}
           <p class="w-note" id="gbwNote" aria-live="polite">One note when new explainers are added and a weekly digest. Unsubscribe any time.</p>
         </form>
         <button class="w-skip" type="button" data-next>Not now, just let me explore</button>
@@ -67,7 +69,13 @@
       </section>
       <div class="w-dots" aria-hidden="true"><i class="on"></i><i></i></div>`;
     document.body.appendChild(d);
+    if (TURN.turnstile && !document.getElementById('rollcall-turnstile-js')) { const s = document.createElement('script'); s.id = 'rollcall-turnstile-js'; s.src = TURN.turnstileJs; s.async = true; document.head.appendChild(s); }
     const $ = (s) => d.querySelector(s);
+    const human = async () => { // the turnstile's token; someone quick may be ahead of the check, so it gets a few seconds
+      const read = () => $('[name="rollcall-turnstile-response"]')?.value || '';
+      for (let i = 0; i < 20 && $('.rollcall-turnstile') && !read(); i++) await new Promise((r) => setTimeout(r, 200));
+      return read();
+    };
     const step = (i) => {
       d.querySelectorAll('.w-step').forEach((s) => { s.hidden = +s.dataset.step !== i; });
       d.querySelectorAll('.w-dots i').forEach((x, k) => x.classList.toggle('on', k === i));
@@ -87,7 +95,7 @@
         let push = null;
         if (wantPush) { try { push = await pushSubscription(); } catch { push = null; } }
         const res = email
-          ? await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, push, website: $('.w-hp').value, source: 'welcome', lead: $('[name=rollcall_lead]')?.value || '' }) })
+          ? await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, push, website: $('.w-hp').value, source: 'welcome', lead: $('[name=rollcall_lead]')?.value || '', human: await human() }) })
           : push ? await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ push }) }) : null;
         const j = res ? await res.json().catch(() => ({})) : {};
         if (res && !res.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
@@ -97,7 +105,7 @@
         note.textContent = '✓ ' + bits.join(' '); note.className = 'w-note ok';
         put('glassbox.subscribed', '1');
         setTimeout(next, 1600);
-      } catch (err) { note.textContent = err.message; note.className = 'w-note bad'; btn.disabled = false; btn.textContent = 'Keep me posted'; }
+      } catch (err) { note.textContent = err.message; note.className = 'w-note bad'; btn.disabled = false; btn.textContent = 'Keep me posted'; const box = $('.rollcall-turnstile'); if (box?.__rct) window.rollcallTurnstile?.reset(box.__rct); }
     });
     d.addEventListener('click', (e) => {
       if (e.target.closest('[data-next]')) return next();

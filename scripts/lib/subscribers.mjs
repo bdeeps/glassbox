@@ -10,6 +10,7 @@ import { ads } from './analytics.mjs';
 import * as store from './store.mjs';
 import * as mailer from './mailer.mjs';
 import * as webpush from './webpush.mjs';
+import { isHuman, REFUSED } from './human.mjs';
 
 const REPORT_TO = process.env.REPORT_TO || 'glassbox@cleartrust.cc';
 const hash = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 32);
@@ -192,6 +193,7 @@ export async function publicApi(req, res, url) {
     if (b.website) return json(res, 200, { ok: true }), true;                      // a bot filled the hidden field
     const email = String(b.email || '').trim();
     if (email.length > 254 || !EMAIL.test(email)) return json(res, 400, { error: 'That email address does not look right.' }), true;
+    if (!(await isHuman(b.human, String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()))) return json(res, 403, { error: REFUSED }), true;
     const key = keyOf(email), old = await store.get(key);
     let s = old;
     if (!old || old.status === 'unsub') {

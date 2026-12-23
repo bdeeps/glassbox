@@ -3,6 +3,7 @@
 import { config, SITE, esc } from './apps.mjs';
 import { head, nav, footer, fmtDate } from './render.mjs';
 import { CONSENT_KEY, ads, footfall, rollcall } from './analytics.mjs';
+import { turnstile } from './human.mjs';
 
 const REPO = `https://github.com/${config.org}/${config.hubRepo}`;
 const HISTORY = (file) => `${REPO}/commits/main/scripts/lib/${file}`;
@@ -31,7 +32,7 @@ export function privacy(apps) {
   const stored = apps.filter((a) => a.storage.length);
   const ctUrl = config.analytics?.clicktrust?.policyUrl || 'https://clicktrust.cc';
   // Advertising on the hub (Yieldo). Every sentence below that promises “no ads” has a second wording for when it is on.
-  const A = ads(), F = footfall(), R = rollcall();
+  const A = ads(), F = footfall(), R = rollcall(), T = turnstile();
   const storageRows = [
     `<tr><td><code>_ga</code></td><td>Cookie · Google Analytics</td><td>A random ID that lets Google Analytics tell one visitor from another. Expires after 2 years.</td></tr>`,
     `<tr><td><code>_ga_&lt;ID&gt;</code></td><td>Cookie · Google Analytics</td><td>Keeps track of the current visit (session). Expires after 2 years.</td></tr>`,
@@ -57,6 +58,7 @@ export function privacy(apps) {
       <li><b>Google Analytics counts visits.</b> It tells us which boxes people use, roughly where from, on what kind of device, and how they found us. It sets two cookies. <a href="#analytics">Details</a></li>
       <li><b>ClickTrust detects bots.</b> It looks at technical signals from each visit to tell real people from automated traffic, so our numbers stay honest and the site stays safe. <a href="#bots">Details</a></li>
       ${R ? '<li><b>Rollcall tells people from bots on the hub, without cookies.</b> The hub pages report each visit to Rollcall, ClearTrust\'s bot analytics, which works out whether a visit came from a person, a crawler, an AI assistant or agent, or a bad bot. It stores nothing in your browser. The boxes don\'t carry it. <a href="#rollcall">Details</a></li>' : ''}
+      ${T ? '<li><b>The email sign-up checks that you are a person.</b> The box in it is Rollcall\'s, from ClearTrust: it looks at your browser, your connection and how you use the box, and it runs only on the sign-up. It stores nothing in your browser.</li>' : ''}
       ${F ? '<li><b>Footfall counts hub visits, without cookies.</b> The hub pages report each page view to Footfall, the visitor counter of the ClearTrust Publication Network this site belongs to. It stores nothing in your browser and keeps no IP address. The boxes don\'t carry it. <a href="#footfall">Details</a></li>' : ''}
       <li><b>You choose.</b> In the EU, the UK and Switzerland, Google Analytics only runs after you press “Allow”. Everywhere, you can switch it off from “Privacy choices”, and a Global Privacy Control or Do Not Track signal switches it off automatically. <a href="#choices">Your choices</a></li>
       ${A ? `<li><b>Our own files come from ${esc(config.domain)}.</b> Fonts, scripts, images and videos are served from our own domain.${F ? ' The hub pages send their page-view count to Footfall.' : ''}${R ? ' The hub pages report each visit to Rollcall.' : ''} Ads on the hub load from Yieldo and from advertising partners' servers. A YouTube player loads only if you press play on one.</li>` : `<li><b>Nothing else talks to other sites.</b> Fonts, scripts, images and videos come from ${esc(config.domain)}.${F ? ' The hub pages send their page-view count to Footfall.' : ''}${R ? ' The hub pages report each visit to Rollcall.' : ''} A YouTube player loads only if you press play on one.</li>`}

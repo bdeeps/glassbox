@@ -5,6 +5,7 @@ import { config, SITE, esc } from './apps.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { hubCsp, hubReferrer, ads, footfall, rollcall, active, analyticsJs, gtmNoscript } from './analytics.mjs';
+import { turnstile } from './human.mjs';
 import { historyTeaser } from './history.mjs';
 import { art as artByName } from '../../site/assets/art.js';
 import * as SEO from './seo.mjs';
@@ -51,7 +52,7 @@ export function asset(p) {
 
 // Every hub page's <head>: title, description, canonical, share cards and JSON-LD (`ld`).
 export function head({ title, description, url, image, imageAlt, type = 'website', extra = '', cls = '' , style = '', ld, robots, published, modified, ad = true }) {
-  const A = ads(), F = footfall(), R = rollcall();
+  const A = ads(), F = footfall(), R = rollcall(), T = turnstile();
   const img = image ? (image.startsWith('http') ? image : SITE + image) : `${SITE}/assets/og.png`;
   const lds = (Array.isArray(ld) ? ld : ld ? [ld] : []).map(SEO.ldScript).join('\n');
   return `<!doctype html>
@@ -90,7 +91,7 @@ ${H.x ? `<meta name="twitter:site" content="@${esc(H.x)}">\n` : ''}<meta name="t
 <link rel="stylesheet" href="${asset('/assets/fonts/fonts.css')}">
 <link rel="stylesheet" href="${asset('/assets/site.css')}">
 ${A ? `<link rel="stylesheet" href="${asset('/assets/ads.css')}">\n` : ''}<script src="${asset('/assets/analytics.js')}" defer></script>
-<script src="${asset('/assets/welcome.js')}" defer></script>
+<script src="${asset('/assets/welcome.js')}" defer${T ? ` data-turnstile="${T.key}" data-turnstile-js="${esc(T.script)}"` : ''}></script>
 ${A && ad ? `<script async src="${esc(A.url)}/t/${A.key}.js"></script>\n` : ''}${F ? `<script async src="${esc(F.url)}/t/${F.key}.js"></script>\n` : ''}${R ? `<script async src="${esc(R.url)}/t/${R.key}.js"></script>\n<noscript><link rel="stylesheet" href="${esc(R.url)}/s/${R.key}.css"></noscript>\n` : ''}${lds}
 ${extra}
 </head>
