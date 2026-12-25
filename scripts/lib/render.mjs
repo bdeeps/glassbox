@@ -50,6 +50,10 @@ export function asset(p) {
   return vcache.get(p);
 }
 
+// Christmas decorations (site/assets/christmas.*) ship from 17 December to 3 January (UTC, a day
+// either side of the visitor's own 18 December to 2 January, which christmas.js checks itself).
+const xmas = (d = new Date()) => (d.getUTCMonth() === 11 && d.getUTCDate() >= 17) || (d.getUTCMonth() === 0 && d.getUTCDate() <= 3);
+
 // Every hub page's <head>: title, description, canonical, share cards and JSON-LD (`ld`).
 export function head({ title, description, url, image, imageAlt, type = 'website', extra = '', cls = '' , style = '', ld, robots, published, modified, ad = true }) {
   const A = ads(), F = footfall(), R = rollcall(), T = turnstile();
@@ -91,7 +95,7 @@ ${H.x ? `<meta name="twitter:site" content="@${esc(H.x)}">\n` : ''}<meta name="t
 <link rel="stylesheet" href="${asset('/assets/fonts/fonts.css')}">
 <link rel="stylesheet" href="${asset('/assets/site.css')}">
 ${A ? `<link rel="stylesheet" href="${asset('/assets/ads.css')}">\n` : ''}<script src="${asset('/assets/analytics.js')}" defer></script>
-<script src="${asset('/assets/welcome.js')}" defer${T ? ` data-turnstile="${T.key}" data-turnstile-js="${esc(T.script)}"` : ''}></script>
+${xmas() ? `<link rel="stylesheet" href="${asset('/assets/christmas.css')}">\n<script src="${asset('/assets/christmas.js')}" defer></script>\n` : ''}<script src="${asset('/assets/welcome.js')}" defer${T ? ` data-turnstile="${T.key}" data-turnstile-js="${esc(T.script)}"` : ''}></script>
 ${A && ad ? `<script async src="${esc(A.url)}/t/${A.key}.js"></script>\n` : ''}${F ? `<script async src="${esc(F.url)}/t/${F.key}.js"></script>\n` : ''}${R ? `<script async src="${esc(R.url)}/t/${R.key}.js"></script>\n<noscript><link rel="stylesheet" href="${esc(R.url)}/s/${R.key}.css"></noscript>\n` : ''}${lds}
 ${extra}
 </head>

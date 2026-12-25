@@ -1,0 +1,69 @@
+/* Christmas on the hub (loaded only in the season; christmas.js adds everything it styles). */
+
+/* a warm glow behind the page: holly red at the top left, pine green at the bottom right */
+html.xmas body { background:
+  radial-gradient(900px 520px at 8% -8%, rgba(215, 38, 61, .16), transparent 70%),
+  radial-gradient(900px 600px at 100% 105%, rgba(31, 138, 84, .14), transparent 70%),
+  var(--ink); background-attachment: fixed; }
+
+/* fairy lights hanging from the bottom edge of the nav */
+.nav { overflow: visible; }
+.xmas-lights { position: absolute; left: 0; top: 100%; margin-top: -2px; pointer-events: none; overflow: visible; }
+.xmas-wire { fill: none; stroke: #2b3a2f; stroke-width: 1.6; }
+.xmas-bulb .cap { fill: #6b7280; }
+.xmas-bulb .glass { fill: var(--b); filter: drop-shadow(0 0 4px var(--b)) drop-shadow(0 0 10px var(--b)); }
+.xmas-bulb .shine { fill: #fff; opacity: .55; }
+.xmas-bulb { animation: xmas-twinkle 2.4s ease-in-out infinite; }
+@keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 45% { opacity: .38; } 55% { opacity: .5; } }
+
+/* a Santa hat on the logo */
+.nav .brand { position: relative; }
+.xmas-hat { position: absolute; left: 5px; top: -12px; width: 27px; height: 23px; transform: rotate(-14deg); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+
+/* snow: above the page, below the nav's menus, search and toasts */
+.xmas-snow { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 38; pointer-events: none; }
+
+/* the greeting card */
+.xmas-card { position: fixed; z-index: 80; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); width: min(560px, calc(100% - 24px));
+  display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 22px 46px 20px 22px; border-radius: 24px;
+  color: var(--text); background: linear-gradient(160deg, #2c0b13, #0a1a12); border: 1px solid rgba(255, 209, 102, .35);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .04) inset, 0 0 60px -20px rgba(255, 209, 102, .35);
+  transform: translate(-50%, 30px) scale(.97); opacity: 0; transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .5s; }
+.xmas-card.in { transform: translate(-50%, 0) scale(1); opacity: 1; }
+.xmas-card.out { transform: translate(-50%, 24px) scale(.98); opacity: 0; transition-duration: .4s; }
+.xmas-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .025) 0 10px, transparent 10px 20px); }
+.xmas-tree { width: 74px; height: 88px; }
+.xmas-tree .leaves { fill: #1f8a54; stroke: #146b3f; stroke-width: 1.4; stroke-linejoin: round; }
+.xmas-tree .trunk { fill: #7a4a2a; }
+.xmas-tree .star { fill: #ffd166; filter: drop-shadow(0 0 6px #ffd166); transform-origin: 30px 14px; animation: xmas-star 3s ease-in-out infinite; }
+.xmas-tree .o { animation: xmas-twinkle 2.4s ease-in-out infinite; }
+.xmas-tree .o1 { fill: #ff4d5e; } .xmas-tree .o2 { fill: #5cc8ff; animation-delay: .6s; } .xmas-tree .o3 { fill: #ffd166; animation-delay: 1.2s; } .xmas-tree .o4 { fill: #ff9ff3; animation-delay: 1.8s; }
+@keyframes xmas-star { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.12) rotate(8deg); } }
+.xmas-kicker { margin: 0; font: 500 11.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #ffd166; }
+.xmas-card h2 { margin: 4px 0 6px; font: 400 clamp(32px, 6vw, 44px)/1.02 var(--serif); letter-spacing: -.01em;
+  background: linear-gradient(90deg, #fff4d6, #ffd166 45%, #ff8a8a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.xmas-card h2 span { display: block; font-size: .6em; font-style: italic; }
+.xmas-card p { margin: 0; color: #e7e2d8; font-size: 14.5px; line-height: 1.5; }
+.xmas-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.xmas-actions button { font: 500 13.5px var(--sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); color: var(--text); transition: background .2s; }
+.xmas-actions button:hover { background: rgba(255, 255, 255, .14); }
+.xmas-actions .xmas-ok { background: #ffd166; color: #2a1608; border-color: transparent; }
+.xmas-actions .xmas-ok:hover { background: #ffe08f; }
+.xmas-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: #cfc8bb; font-size: 22px; line-height: 1; cursor: pointer; }
+.xmas-x:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.xmas-card button:focus-visible, .xmas-pill:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+@media (max-width: 520px) { .xmas-card { bottom: calc(76px + env(safe-area-inset-bottom)); grid-template-columns: 1fr; padding: 18px 18px 16px; gap: 6px; } .xmas-tree { width: 44px; height: 52px; } }
+
+/* the small snow switch left behind once the card is closed */
+.xmas-pill { position: fixed; z-index: 80; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  font: 500 12.5px var(--sans); color: var(--text); background: #0d0f16; border: 1px solid rgba(255, 209, 102, .3); cursor: pointer; }
+@media (max-width: 520px) { .xmas-pill { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+.xmas-pill span { color: #bfe6ff; }
+.xmas-pill[aria-pressed="false"] { opacity: .7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb, .xmas-tree .o, .xmas-tree .star { animation: none; }
+  .xmas-card, .xmas-card.in, .xmas-card.out { transition: opacity .2s; }
+}
+@media print { .xmas-lights, .xmas-hat, .xmas-snow, .xmas-card, .xmas-pill { display: none !important; } }
